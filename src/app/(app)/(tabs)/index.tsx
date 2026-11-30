@@ -36,7 +36,7 @@ export default function Home() {
   const jobs = useFeaturedJobs();
   const artisans = useFeaturedArtisans();
   const active = deliveries.data?.find((d) => ACTIVE.includes(d.status));
-  const quick = BILL_SERVICES.filter((s) => s.enabled(catalogue.data)).slice(0, 8);
+  const quick = BILL_SERVICES.filter((s) => s.enabled(catalogue.data));
 
   return (
     <Screen onRefresh={() => { wallet.refetch(); deliveries.refetch(); jobs.refetch(); artisans.refetch(); unread.refetch(); }} refreshing={wallet.isRefetching}>
@@ -65,7 +65,7 @@ export default function Home() {
         </Pressable>
       ) : null}
 
-      <Section title="Pay bills" action={<Text variant="label" color={colors.brand500} onPress={() => router.push("/bills")}>See all</Text>}>
+      <Section title="Pay bills">
         <ServiceGrid items={quick} />
       </Section>
 

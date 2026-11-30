@@ -11,7 +11,7 @@ export default function BillsTab() {
   const wallet = useWallet();
   const services = BILL_SERVICES.filter((s) => s.enabled(catalogue.data));
   return (
-    <Screen title="Pay bills" subtitle="Instant airtime, data, power, TV and more."
+    <Screen title="Pay bills" subtitle="Airtime, data, power, TV, flights, hotels and more."
       onRefresh={() => { orders.refetch(); wallet.refetch(); catalogue.refetch(); }} refreshing={orders.isRefetching}>
       <WalletCard />
       <Section title="Services">

@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import {
-  ArrowDownLeft, ArrowUpRight, CheckCircle2, ChevronRight, Dices, Gift, GraduationCap, HandCoins, JapaneseYen,
-  Lightbulb, Lock, Plus, Send, Smartphone, Ticket, Tv, Wifi, type LucideIcon,
+  ArrowDownLeft, ArrowUpRight, BedDouble, CheckCircle2, ChevronRight, Dices, Gift, GraduationCap, HandCoins, JapaneseYen,
+  Lightbulb, Lock, Plane, Plus, Send, Smartphone, Ticket, Tv, Wifi, type LucideIcon,
 } from "lucide-react-native";
 import { apiError } from "@/lib/api";
 import { useCatalogue, useCreateBillOrder, useWallet, type BillOrder, type Catalogue, type CustomerInfo, type OrderPayload } from "@/lib/billing";
@@ -25,6 +25,8 @@ export const BILL_SERVICES: ServiceMeta[] = [
   { key: "giftcard", label: "Buy gift cards", short: "Gift cards", icon: Gift, tint: "#e11d48", href: "/pay/giftcard", enabled: (c) => !!c?.giftcard_buy_enabled },
   { key: "sell", label: "Sell gift card", short: "Sell card", icon: HandCoins, tint: "#059669", href: "/pay/sell-giftcard", enabled: (c) => !!c?.giftcard_sell_enabled },
   { key: "rmb", label: "Pay China (¥)", short: "Pay China", icon: JapaneseYen, tint: "#dc2626", href: "/pay/rmb", enabled: (c) => !!c?.rmb_enabled },
+  { key: "flights", label: "Book flights", short: "Flights", icon: Plane, tint: "#0284c7", href: "/travel/flights", enabled: () => true },
+  { key: "hotels", label: "Book hotels", short: "Hotels", icon: BedDouble, tint: "#ea580c", href: "/travel/hotels", enabled: () => true },
 ];
 
 export const serviceMeta = (key: string) => BILL_SERVICES.find((s) => s.key === key) ?? BILL_SERVICES[0];
