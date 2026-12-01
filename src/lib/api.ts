@@ -48,12 +48,17 @@ function buildUrl(path: string, params?: Params) {
   return qs ? `${url}${url.includes("?") ? "&" : "?"}${qs}` : url;
 }
 
-async function send(method: string, path: string, opts: Options, retried = false): Promise<Response> {
+/** Endpoints that move money: each request carries an Idempotency-Key so a retry can't pay twice. */
+const MONEY_PATHS = /\/(billing\/orders|billing\/wallet\/fund|billing\/giftcards\/trades|transfers\/wallet|transfers\/bank)\/?$/;
+const newKey = () => `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 8)}`;
+
+async function send(method: string, path: string, opts: Options, retried = false, idemKey?: string): Promise<Response> {
   // X-JobCatch-Client tells the backend this is the app, so payment gateways
   // send the payer back into the app (not the website) after checkout.
   const headers: Record<string, string> = { Accept: "application/json", "X-JobCatch-Client": "mobile" };
   const access = tokens.access();
   if (opts.auth !== false && access) headers.Authorization = `Bearer ${access}`;
+  if (idemKey) headers["Idempotency-Key"] = idemKey;
   let body: BodyInit | undefined;
   if (opts.form) body = opts.form;
   else if (opts.body !== undefined) { headers["Content-Type"] = "application/json"; body = JSON.stringify(opts.body); }
@@ -64,7 +69,7 @@ async function send(method: string, path: string, opts: Options, retried = false
     refreshing = refreshing ?? doRefresh();
     const fresh = await refreshing;
     refreshing = null;
-    if (fresh) return send(method, path, opts, true);
+    if (fresh) return send(method, path, opts, true, idemKey);   // same key: still one payment
   }
   return res;
 }
@@ -72,7 +77,7 @@ async function send(method: string, path: string, opts: Options, retried = false
 async function request<T>(method: string, path: string, opts: Options = {}): Promise<T> {
   let res: Response;
   try {
-    res = await send(method, path, opts);
+    res = await send(method, path, opts, false, method === "POST" && MONEY_PATHS.test(path) ? newKey() : undefined);
   } catch (e) {
     if ((e as Error)?.name === "AbortError") throw e;
     throw new ApiError(0, null, "No internet connection. Check your network and try again.");
