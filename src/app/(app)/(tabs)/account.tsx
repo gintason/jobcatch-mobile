@@ -7,6 +7,7 @@ import {
   BadgeCheck, Bell, Bike, Briefcase, ChevronRight, Hammer, LayoutGrid, MessageCircle, Search, FileText, Globe, Headphones, LogOut, MessageSquareWarning,
   Gift, Package, UserCog, Receipt, Send, ShieldCheck, Trash2, Wallet, X, type LucideIcon,
 } from "lucide-react-native";
+import { GuestCard } from "@/components/Guest";
 import { Avatar } from "@/components/jobs";
 import { api, apiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -23,7 +24,7 @@ const ROLE_LABEL: Record<string, string> = { customer: "Customer", artisan: "Art
 export default function Account() {
   const { user, logout } = useAuth();
   const [deleting, setDeleting] = useState(false);
-  if (!user) return null;
+  if (!user) return <GuestAccount />;
   return (
     <Screen title="Account">
       <Card onPress={() => router.push("/hub")} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.brand900, borderColor: colors.brand900 }}>
@@ -83,6 +84,23 @@ export default function Account() {
       </Pressable>
       <Text variant="caption" center>{COMPANY.brand} v{Constants.expoConfig?.version ?? "1.0.0"} · A product of {COMPANY.legalName} (RC {COMPANY.rcNumber})</Text>
       {deleting ? <DeleteSheet onClose={() => setDeleting(false)} /> : null}
+    </Screen>
+  );
+}
+
+/** Account tab for someone browsing without an account. */
+function GuestAccount() {
+  return (
+    <Screen title="Account">
+      <GuestCard title="Welcome to JobCatch" body="Sign in or create a free account to pay bills, use your wallet, apply for jobs, book artisans and send packages." />
+      <WhatsAppButton message={generalMessage()} label={`WhatsApp support · ${SUPPORT_WHATSAPP.display}`}
+        hint="Questions before you sign up? Chat with our support team." />
+      <Group title="Help & legal" items={[
+        { icon: Headphones, label: "Contact support", url: `${WEB_URL}/contact` },
+        { icon: Globe, label: "Terms of service", url: `${WEB_URL}/terms` },
+        { icon: ShieldCheck, label: "Privacy policy", url: `${WEB_URL}/privacy` },
+      ]} />
+      <Text variant="caption" center>{COMPANY.brand} v{Constants.expoConfig?.version ?? "1.0.0"} · A product of {COMPANY.legalName} (RC {COMPANY.rcNumber})</Text>
     </Screen>
   );
 }

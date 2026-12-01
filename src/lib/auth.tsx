@@ -29,6 +29,13 @@ interface AuthResponse { access: string; refresh: string; user: User }
 interface AuthValue {
   user: User | null;
   ready: boolean;
+  /** Browsing without an account (App Store 5.1.1(v)): public screens only. */
+  guest: boolean;
+  browseAsGuest: () => void;
+  /** Leave guest mode for the sign-in or sign-up screen. */
+  requestSignIn: (screen?: "login" | "register") => void;
+  /** Screen a guest asked for, consumed by the welcome screen. */
+  takePendingAuthScreen: () => "login" | "register" | null;
   login: (email: string, password: string) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<{ created: boolean }>;
   register: (p: { full_name: string; email: string; phone?: string; password: string; referral_code?: string }) => Promise<void>;
@@ -55,6 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
+  const [guest, setGuest] = useState(false);
+  const [pendingAuth, setPendingAuth] = useState<"login" | "register" | null>(null);
 
   useEffect(() => {
     setSessionExpiredHandler(() => { setUser(null); qc.clear(); });
@@ -71,11 +80,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const accept = useCallback(async (d: AuthResponse) => {
     await tokens.set(d.access, d.refresh);
     qc.clear();
+    setGuest(false);
     setUser(d.user);
   }, [qc]);
 
   const value = useMemo<AuthValue>(() => ({
-    user, ready,
+    user, ready, guest,
+    browseAsGuest: () => setGuest(true),
+    requestSignIn: (screen = "login") => { setPendingAuth(screen); setGuest(false); },
+    takePendingAuthScreen: () => { const p = pendingAuth; if (p) setPendingAuth(null); return p; },
     login: async (email, password) => accept(await api.post<AuthResponse>("/auth/login/", { email: email.trim(), password })),
     loginWithGoogle: async (idToken) => {
       const d = await api.post<AuthResponse & { created?: boolean }>("/auth/google/", {
@@ -106,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       qc.clear();
       setUser(null);
     },
-  }), [user, ready, accept, qc]);
+  }), [user, ready, guest, pendingAuth, accept, qc]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

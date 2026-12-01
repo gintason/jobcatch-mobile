@@ -48,7 +48,7 @@ export default function WalletScreen() {
                   {t.kind === "credit" ? "+" : "−"}{naira(t.amount, 2)}
                 </Text>
               </View>
-            )) : <Empty icon={<WalletIcon size={26} color={colors.brand500} />} title="No transactions yet" body="Top-ups, purchases, refunds and gift card payouts appear here." />}
+            )) : <Empty icon={<WalletIcon size={26} color={colors.brand500} />} title="No transactions yet" body="Top-ups, purchases and refunds appear here." />}
         </Card>
       </Section>
     </Screen>

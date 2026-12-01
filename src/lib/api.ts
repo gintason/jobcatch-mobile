@@ -74,7 +74,16 @@ async function send(method: string, path: string, opts: Options, retried = false
   return res;
 }
 
+/** Endpoints that work without an account (guest browsing). */
+const PUBLIC_PATHS = /^\/?(public\/|auth\/|billing\/(catalogue|variations|epin-stock)\/)/;
+export const SIGN_IN_NEEDED = "Sign in or create a free JobCatch account to continue.";
+
 async function request<T>(method: string, path: string, opts: Options = {}): Promise<T> {
+  // A guest (no session) asking for account data: answer locally instead of a
+  // round trip that can only return 401.
+  if (opts.auth !== false && !tokens.access() && !tokens.refresh() && !PUBLIC_PATHS.test(path)) {
+    throw new ApiError(401, { detail: SIGN_IN_NEEDED, code: "sign_in_required" });
+  }
   let res: Response;
   try {
     res = await send(method, path, opts, false, method === "POST" && MONEY_PATHS.test(path) ? newKey() : undefined);

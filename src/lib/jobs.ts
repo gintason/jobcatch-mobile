@@ -95,6 +95,18 @@ export function useNearbyArtisans(coords: { lat: number; lng: number } | null, r
 }
 
 /** Report an artisan to the JobCatch team (the web's Complaints form, category "artisan"). */
+/** Report a job listing / employer (the Complaints form, "employer" category). */
+export function useReportJob() {
+  return useMutation({
+    mutationFn: (p: { full_name: string; email: string; phone: string; subject: string; description: string }) => {
+      const fd = new FormData();
+      fd.append("category", "employer");
+      Object.entries(p).forEach(([k, v]) => { if (v) fd.append(k, v); });
+      return api.upload<{ reference: string }>("POST", "/complaints/", fd);
+    },
+  });
+}
+
 export function useReportArtisan() {
   return useMutation({
     mutationFn: (p: { artisan: string; artisan_name: string; full_name: string; email: string; phone: string; subject: string; description: string }) => {

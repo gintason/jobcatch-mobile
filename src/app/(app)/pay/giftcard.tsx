@@ -1,10 +1,16 @@
+import { NotOnThisDevice, PayPanel, useOrder } from "@/components/bills";
+import { availableOnThisDevice } from "@/lib/store";
 import { useState } from "react";
-import { PayPanel, useOrder } from "@/components/bills";
 import { apiError } from "@/lib/api";
 import { useCatalogue, useGiftCardCountries, useGiftCardProducts, useGiftCardQuote } from "@/lib/billing";
 import { Card, Input, Notice, Screen, Select, Text, colors } from "@/ui";
 
 export default function BuyGiftCard() {
+  if (!availableOnThisDevice("giftcard")) return <NotOnThisDevice />;
+  return <BuyGiftCardScreen />;
+}
+
+function BuyGiftCardScreen() {
   const { data: catalogue } = useCatalogue();
   const countries = useGiftCardCountries(true);
   const [country, setCountry] = useState("US");

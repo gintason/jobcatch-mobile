@@ -39,16 +39,16 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { user, ready } = useAuth();
+  const { user, ready, guest } = useAuth();
   const [splash, setSplash] = useState(true);
   return (
     <>
       {ready ? (
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-          <Stack.Protected guard={!!user}>
+          <Stack.Protected guard={!!user || guest}>
             <Stack.Screen name="(app)" />
           </Stack.Protected>
-          <Stack.Protected guard={!user}>
+          <Stack.Protected guard={!user && !guest}>
             <Stack.Screen name="(auth)" />
           </Stack.Protected>
         </Stack>

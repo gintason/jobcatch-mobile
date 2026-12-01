@@ -279,7 +279,7 @@ export function startSeekerProCheckout() {
 }
 
 // ================================================================ chat
-export interface Conversation { id: string; participant_emails: string[]; other_party: string; context_label: string; booking: string | null; job: string | null; created_at: string }
+export interface Conversation { id: string; participant_emails: string[]; other_party: string; context_label: string; booking: string | null; job: string | null; created_at: string; blocked_by_me?: boolean; blocked_me?: boolean }
 export interface Message { id: string; sender_email: string; body: string; created_at: string }
 
 export function useConversations(enabled = true) {
@@ -346,4 +346,29 @@ export function useUploadJobVideo() {
 export function useDeleteJobVideo() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (id: string) => api.delete(`/artisan/job-videos/${id}/`), onSuccess: () => qc.invalidateQueries({ queryKey: ["job-videos"] }) });
+}
+
+// ---------------------------------------------------------------- chat safety (block / report)
+export const REPORT_REASONS = [
+  { value: "harassment", label: "Harassment or bullying" },
+  { value: "scam", label: "Scam or fraud" },
+  { value: "spam", label: "Spam" },
+  { value: "inappropriate", label: "Sexual or offensive content" },
+  { value: "other", label: "Something else" },
+] as const;
+
+export function useConversation(id?: string) {
+  return useQuery({ queryKey: ["conversation", id], queryFn: () => api.get<Conversation>(`/conversations/${id}/`), enabled: !!id });
+}
+export function useChatSafety(id?: string) {
+  const qc = useQueryClient();
+  const done = () => { qc.invalidateQueries({ queryKey: ["conversation", id] }); qc.invalidateQueries({ queryKey: ["conversations"] }); };
+  return {
+    block: useMutation({ mutationFn: () => api.post(`/conversations/${id}/block/`), onSuccess: done }),
+    unblock: useMutation({ mutationFn: () => api.post(`/conversations/${id}/unblock/`), onSuccess: done }),
+    report: useMutation({
+      mutationFn: (p: { reason: string; details?: string; block: boolean }) => api.post(`/conversations/${id}/report/`, p),
+      onSuccess: done,
+    }),
+  };
 }

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { PayPanel, VerifiedBox, serviceMeta, useOrder } from "@/components/bills";
+import { NotOnThisDevice, PayPanel, VerifiedBox, serviceMeta, useOrder } from "@/components/bills";
+import { availableOnThisDevice } from "@/lib/store";
 import { apiError } from "@/lib/api";
 import { useCatalogue, useEpinStock, useVariations, useVerifyCustomer, type BillService, type CustomerInfo } from "@/lib/billing";
 import { naira } from "@/lib/format";
@@ -12,6 +13,7 @@ type Classic = "airtime" | "data" | "electricity" | "tv" | "betting" | "epins";
 export default function PayService() {
   const { service = "airtime" } = useLocalSearchParams<{ service: string }>();
   const meta = serviceMeta(service);
+  if (!availableOnThisDevice(service)) return <NotOnThisDevice />;
   return (
     <Screen back title={meta.label}>
       {service === "education" ? <EducationForm /> : <ClassicForm key={service} service={service as Classic} />}

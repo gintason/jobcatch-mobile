@@ -72,8 +72,8 @@ export function useCreateBillOrder() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["bill-orders"] }); qc.invalidateQueries({ queryKey: ["wallet"] }); },
   });
 }
-export function useBillOrders() {
-  return useQuery({ queryKey: ["bill-orders"], queryFn: async () => results<BillOrder>(await api.get("/billing/orders/")) });
+export function useBillOrders(enabled = true) {
+  return useQuery({ queryKey: ["bill-orders"], queryFn: async () => results<BillOrder>(await api.get("/billing/orders/")), enabled });
 }
 export function useBillOrder(id?: string) {
   return useQuery({

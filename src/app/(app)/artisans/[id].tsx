@@ -8,6 +8,7 @@ import { Avatar, TierBadge } from "@/components/jobs";
 import { PhotoGrid } from "@/components/PhotoGrid";
 import { ReferralNotice, TELL_ARTISAN } from "@/components/ReferralNotice";
 import { useAuth, useEnsureRole } from "@/lib/auth";
+import { useAccountAction } from "@/components/Guest";
 import { apiError } from "@/lib/api";
 import type { LatLng } from "@/lib/dispatch";
 import { formatDate, naira } from "@/lib/format";
@@ -22,6 +23,7 @@ export default function ArtisanProfile() {
   const { data: a, isLoading } = useArtisan(id);
   const [booking, setBooking] = useState<Service | null>(null);
   const [reporting, setReporting] = useState(false);
+  const withAccount = useAccountAction();
   if (isLoading) return <Screen back title="Artisan"><Loading /></Screen>;
   if (!a) return <Screen back title="Artisan"><Notice kind="error">Artisan not found.</Notice></Screen>;
   const rated = a.rating_count > 0;
@@ -57,7 +59,7 @@ export default function ArtisanProfile() {
           <Button title={a.phone} kind="secondary" size="md" style={{ alignSelf: "stretch", marginTop: 6 }}
             icon={<Phone size={16} color={colors.brand600} />} onPress={() => call(a.phone!)} />
         ) : null}
-        <Pressable onPress={() => setReporting(true)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 }} accessibilityRole="button">
+        <Pressable onPress={() => withAccount(() => setReporting(true))} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 }} accessibilityRole="button">
           <Flag size={13} color={colors.faint} /><Text variant="caption">Report this artisan</Text>
         </Pressable>
       </Card>
@@ -72,7 +74,7 @@ export default function ArtisanProfile() {
             {s.description ? <Text variant="small">{s.description}</Text> : null}
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
               <Text style={{ fontFamily: fonts.display, fontSize: 18, color: colors.brand900 }}>{naira(s.base_price)}</Text>
-              <Button title="Book" size="md" onPress={() => setBooking(s)} />
+              <Button title="Book" size="md" onPress={() => withAccount(() => setBooking(s))} />
             </View>
           </Card>
         ))}

@@ -3,7 +3,9 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, Briefcase, ChevronRight, Gift, Package, Wrench } from "lucide-react-native";
-import { BILL_SERVICES, ServiceGrid, WalletCard } from "@/components/bills";
+import { ServiceGrid, WalletCard, deviceServices } from "@/components/bills";
+import { GuestCard } from "@/components/Guest";
+import { Logo } from "@/components/Brand";
 import { Avatar, ArtisanCard, JobCard } from "@/components/jobs";
 import { ROLES, RoleCard, type RoleKey } from "@/components/RoleCards";
 import { apiError } from "@/lib/api";
@@ -30,17 +32,20 @@ export default function Home() {
     finally { setBusy(null); }
   }
   const catalogue = useCatalogue();
-  const wallet = useWallet();
-  const unread = useUnreadCount();
-  const deliveries = useMyDeliveries();
+  const signedIn = !!user;
+  const wallet = useWallet(signedIn);
+  const unread = useUnreadCount(signedIn);
+  const deliveries = useMyDeliveries(signedIn);
   const jobs = useFeaturedJobs();
   const artisans = useFeaturedArtisans();
   const active = deliveries.data?.find((d) => ACTIVE.includes(d.status));
-  const quick = BILL_SERVICES.filter((s) => s.enabled(catalogue.data));
+  const quick = deviceServices(catalogue.data);
 
   return (
-    <Screen onRefresh={() => { wallet.refetch(); deliveries.refetch(); jobs.refetch(); artisans.refetch(); unread.refetch(); }} refreshing={wallet.isRefetching}>
-      <View style={s.header}>
+    <Screen onRefresh={() => { if (signedIn) { wallet.refetch(); deliveries.refetch(); unread.refetch(); } jobs.refetch(); artisans.refetch(); }} refreshing={wallet.isRefetching}>
+      {!signedIn ? (
+        <View style={[s.header, { justifyContent: "space-between" }]}><Logo size={34} /><Text variant="small">{greeting()} 👋</Text></View>
+      ) : <View style={s.header}>
         <Pressable onPress={() => router.push("/profile")} accessibilityLabel="Edit profile"><Avatar uri={user?.photo} name={user?.full_name ?? ""} size={44} /></Pressable>
         <View style={{ flex: 1 }}>
           <Text variant="small">{greeting()},</Text>
@@ -50,9 +55,9 @@ export default function Home() {
           <Bell size={22} color={colors.brand900} />
           {unread.data ? <View style={s.dot}><Text style={{ color: colors.white, fontSize: 10, fontFamily: fonts.semibold }}>{unread.data > 9 ? "9+" : unread.data}</Text></View> : null}
         </Pressable>
-      </View>
+      </View>}
 
-      <WalletCard />
+      {signedIn ? <WalletCard /> : <GuestCard />}
 
       {active ? (
         <Pressable onPress={() => router.push(`/delivery/${active.id}`)} style={[s.active, shadow.card]}>
@@ -74,7 +79,7 @@ export default function Home() {
         <Promo colorsFrom="#7c2d12" colorsTo="#ea580c" icon={Wrench} title="Hire an artisan" body="Vetted pros for any fix." onPress={() => router.push("/artisans")} />
       </View>
 
-      <Pressable onPress={() => router.push("/referrals")} style={[s.active, shadow.card]} accessibilityRole="button">
+      {signedIn ? <><Pressable onPress={() => router.push("/referrals")} style={[s.active, shadow.card]} accessibilityRole="button">
         <View style={[s.activeIcon, { backgroundColor: "#e11d48" }]}><Gift size={20} color={colors.white} /></View>
         <View style={{ flex: 1 }}>
           <Text variant="bodyStrong" style={{ fontSize: 14 }}>Invite friends, earn cash</Text>
@@ -89,7 +94,7 @@ export default function Home() {
         <View style={{ gap: 10 }}>
           {ROLES.map((r) => <RoleCard key={r.key} r={r} active={user?.role === r.key} busy={busy} onPress={() => openRole(r)} compact />)}
         </View>
-      </Section>
+      </Section></> : null}
 
       {jobs.data?.length ? (
         <Section title="Featured jobs" action={<Text variant="label" color={colors.brand500} onPress={() => router.push("/jobs")}>All jobs</Text>}>

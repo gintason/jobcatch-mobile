@@ -1,3 +1,5 @@
+import { NotOnThisDevice } from "@/components/bills";
+import { availableOnThisDevice } from "@/lib/store";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
@@ -12,6 +14,11 @@ const code2 = (c: string | { code?: string; name?: string }) => (typeof c === "s
 const sub = (s: string | { slug?: string; name?: string }): [string, string] => (typeof s === "string" ? [s, s] : [s.slug ?? "", s.name ?? s.slug ?? ""]);
 
 export default function SellGiftCard() {
+  if (!availableOnThisDevice("sell")) return <NotOnThisDevice />;
+  return <SellGiftCardScreen />;
+}
+
+function SellGiftCardScreen() {
   const catalog = useSellCatalog(true);
   const trades = useGiftCardTrades(true);
   const submit = useSubmitTrade();

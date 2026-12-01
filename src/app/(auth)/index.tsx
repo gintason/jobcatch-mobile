@@ -1,9 +1,11 @@
-import { StyleSheet, View } from "react-native";
+import { useEffect } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Briefcase, Package, Wrench, Zap } from "lucide-react-native";
 import { Logo } from "@/components/Brand";
+import { useAuth } from "@/lib/auth";
 import { Button, Text, colors, fonts, radius } from "@/ui";
 
 const SERVICES = [
@@ -15,6 +17,12 @@ const SERVICES = [
 
 /** First screen for signed-out users. */
 export default function Welcome() {
+  const { browseAsGuest, takePendingAuthScreen } = useAuth();
+  // A guest who tapped "Sign in" lands here first; take them straight on.
+  useEffect(() => {
+    const next = takePendingAuthScreen();
+    if (next) router.push(next === "register" ? "/register" : "/login");
+  }, [takePendingAuthScreen]);
   return (
     <LinearGradient colors={[colors.brand900, colors.brand700, colors.brand500]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1, paddingHorizontal: 24, justifyContent: "space-between" }}>
@@ -38,6 +46,9 @@ export default function Welcome() {
         <View style={{ gap: 12, paddingBottom: 12 }}>
           <Button kind="light" title="Create a free account" onPress={() => router.push("/register")} />
           <Button kind="outlineLight" title="I already have an account" onPress={() => router.push("/login")} />
+          <Pressable onPress={browseAsGuest} hitSlop={8} accessibilityRole="button" style={{ alignSelf: "center", paddingVertical: 6 }}>
+            <Text style={{ color: colors.white, fontFamily: fonts.semibold, fontSize: 14.5, textDecorationLine: "underline" }}>Explore without an account</Text>
+          </Pressable>
           <Text center style={{ color: "rgba(255,255,255,0.6)", fontSize: 11.5 }}>A product of Spotlight Investments Limited · RC 9434426</Text>
         </View>
       </SafeAreaView>

@@ -9,8 +9,11 @@ import {
 import { apiError } from "@/lib/api";
 import { useCatalogue, useCreateBillOrder, useWallet, type BillOrder, type Catalogue, type CustomerInfo, type OrderPayload } from "@/lib/billing";
 import { openCheckout } from "@/lib/checkout";
+import { availableOnThisDevice } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
+import { SignInButton } from "@/components/Guest";
 import { formatDateTime, naira } from "@/lib/format";
-import { Badge, Button, Notice, Text, colors, fonts, radius, shadow } from "@/ui";
+import { Badge, Button, Notice, Screen, Text, colors, fonts, radius, shadow } from "@/ui";
 
 export interface ServiceMeta { key: string; label: string; short: string; icon: LucideIcon; tint: string; href: Href; enabled: (c?: Catalogue) => boolean }
 
@@ -29,6 +32,9 @@ export const BILL_SERVICES: ServiceMeta[] = [
   { key: "hotels", label: "Book hotels", short: "Hotels", icon: BedDouble, tint: "#ea580c", href: "/travel/hotels", enabled: () => true },
 ];
 
+/** Services offered on this device (see lib/store.ts for what iOS leaves out). */
+export const deviceServices = (c?: Catalogue) => BILL_SERVICES.filter((s) => s.enabled(c) && availableOnThisDevice(s.key));
+
 export const serviceMeta = (key: string) => BILL_SERVICES.find((s) => s.key === key) ?? BILL_SERVICES[0];
 
 export function ServiceTile({ meta, compact }: { meta: ServiceMeta; compact?: boolean }) {
@@ -39,6 +45,16 @@ export function ServiceTile({ meta, compact }: { meta: ServiceMeta; compact?: bo
       <View style={[st.tileIcon, { backgroundColor: `${meta.tint}14` }]}><Icon size={compact ? 20 : 22} color={meta.tint} /></View>
       <Text numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 12, color: colors.brand900, textAlign: "center" }}>{meta.short}</Text>
     </Pressable>
+  );
+}
+
+/** Shown instead of a service screen that this device doesn't offer. */
+export function NotOnThisDevice() {
+  return (
+    <Screen back title="Not available">
+      <Notice>This service isn’t available in the iPhone app.</Notice>
+      <Button title="See available services" onPress={() => router.replace("/bills")} />
+    </Screen>
   );
 }
 
@@ -75,11 +91,12 @@ export function PayPanel({ amount, fee = 0, ready, pending, error, method, setMe
   amount: number; fee?: number; ready: boolean; pending: boolean; error: string;
   method: "wallet" | "card"; setMethod: (m: "wallet" | "card") => void; onPay: () => void; note?: ReactNode;
 }) {
-  const { data: wallet } = useWallet();
+  const { user } = useAuth();
+  const { data: wallet } = useWallet(!!user);
   const { data: catalogue } = useCatalogue();
   const balance = Number(wallet?.balance ?? 0);
   const total = amount + fee;
-  const short = method === "wallet" && total > 0 && balance < total;
+  const short = !!user && method === "wallet" && total > 0 && balance < total;
   const gateway = catalogue?.gateway === "flutterwave" ? "Flutterwave" : "Paystack";
   return (
     <View style={{ gap: 12 }}>
@@ -109,7 +126,8 @@ export function PayPanel({ amount, fee = 0, ready, pending, error, method, setMe
         </View>
       ) : null}
       {error ? <Notice kind="error">{error}</Notice> : null}
-      <Button title={amount > 0 ? `Pay ${naira(total, 2)}` : "Pay"} onPress={onPay} loading={pending} disabled={!ready || short} />
+      {user ? <Button title={amount > 0 ? `Pay ${naira(total, 2)}` : "Pay"} onPress={onPay} loading={pending} disabled={!ready || short} />
+        : <SignInButton title="Sign in to pay" />}
     </View>
   );
 }
