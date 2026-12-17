@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { Text } from "./Text";
@@ -11,6 +11,9 @@ export function Screen({ title, subtitle, back, right, children, scroll = true, 
   title?: string; subtitle?: string; back?: boolean; right?: ReactNode; children: ReactNode; scroll?: boolean;
   onRefresh?: () => void; refreshing?: boolean; footer?: ReactNode; padded?: boolean; bg?: string;
 }) {
+  // The app draws edge-to-edge: on phones with on-screen navigation buttons or a
+  // home indicator, keep the footer and the end of the page above them.
+  const bottom = useSafeAreaInsets().bottom;
   const header = title || back ? (
     <View style={s.header}>
       {back ? (
@@ -30,12 +33,12 @@ export function Screen({ title, subtitle, back, right, children, scroll = true, 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {header}
         {scroll ? (
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[padded && s.body, { paddingBottom: 40 }]}
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[padded && s.body, { paddingBottom: 40 + (footer ? 0 : bottom) }]}
             refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand500} /> : undefined}>
             {children}
           </ScrollView>
         ) : <View style={[{ flex: 1 }, padded && s.body]}>{children}</View>}
-        {footer ? <View style={s.footer}>{footer}</View> : null}
+        {footer ? <View style={[s.footer, { paddingBottom: Math.max(24, bottom + 12) }]}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
